@@ -23,7 +23,7 @@ from typing import List, Dict, Tuple
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors.eadd import ExplainableAdversarialDriftDetector
+from detectors.eadd import EnhancedAdversarialDriftDetector
 from detectors.d3 import DiscriminativeDriftDetector2019
 
 # ──────────────────────────────────────────────────────────────
@@ -103,7 +103,7 @@ def generate_recurring_drift(n_samples=10000, n_features=5, period=2500,
 def run_eadd_on_stream(X, drift_points, n_ref=500, n_cur=200, n_perm=199,
                        alpha=0.05, freq=50, seed=42):
     """Run EADD on a feature stream and return detection results."""
-    detector = ExplainableAdversarialDriftDetector(
+    detector = EnhancedAdversarialDriftDetector(
         n_reference_samples=n_ref,
         n_current_samples=n_cur,
         auc_threshold=0.7,

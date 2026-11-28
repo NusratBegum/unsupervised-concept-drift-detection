@@ -62,9 +62,9 @@ except ImportError:
 from .base import UnsupervisedDriftDetector
 
 
-class ExplainableAdversarialDriftDetector(UnsupervisedDriftDetector):
+class EnhancedAdversarialDriftDetector(UnsupervisedDriftDetector):
     """
-    Explainable Adversarial Drift Detection (EADD).
+    Enhanced Adversarial Drift Detection (EADD).
 
     Parameters
     ----------

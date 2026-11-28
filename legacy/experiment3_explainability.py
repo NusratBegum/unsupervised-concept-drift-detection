@@ -20,7 +20,7 @@ import json
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors.eadd import ExplainableAdversarialDriftDetector
+from detectors.eadd import EnhancedAdversarialDriftDetector
 
 # ──────────────────────────────────────────────────────────────
 # Scenario Generators
@@ -62,7 +62,7 @@ def generate_multivariate_drift(n_samples=10000, n_features=10, drift_point=5000
 
 def run_explainability_scenario(X, drift_point, scenario_name, seed=42):
     """Run EADD on a scenario and collect SHAP reports."""
-    detector = ExplainableAdversarialDriftDetector(
+    detector = EnhancedAdversarialDriftDetector(
         n_reference_samples=500,
         n_current_samples=200,
         auc_threshold=0.7,

@@ -19,7 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors.eadd import ExplainableAdversarialDriftDetector
+from detectors.eadd import EnhancedAdversarialDriftDetector
 from detectors.d3 import DiscriminativeDriftDetector2019
 
 
@@ -112,7 +112,7 @@ def run_experiment_4(output_dir="experiments/results"):
             X = generator(seed=seed)
 
             # EADD with thesis parameters (permutation test guards against false alarms)
-            eadd_fa = count_false_alarms(X, ExplainableAdversarialDriftDetector, {
+            eadd_fa = count_false_alarms(X, EnhancedAdversarialDriftDetector, {
                 "n_reference_samples": 500,
                 "n_current_samples": 200,
                 "auc_threshold": 0.7,

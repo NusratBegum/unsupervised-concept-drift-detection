@@ -31,7 +31,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors.eadd import ExplainableAdversarialDriftDetector
+from detectors.eadd import EnhancedAdversarialDriftDetector
 from detectors.d3 import DiscriminativeDriftDetector2019
 from detectors.d3_lightgbm import DiscriminativeDriftDetectorLightGBM
 from experiment_camera_ready import EADDNoASPT
@@ -47,7 +47,7 @@ OUT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # Detector factories
 # ──────────────────────────────────────────────────────────────
 def make_eadd(seed, full=True, reservoir=True):
-    cls = ExplainableAdversarialDriftDetector if full else EADDNoASPT
+    cls = EnhancedAdversarialDriftDetector if full else EADDNoASPT
     return cls(n_reference_samples=500, n_current_samples=200, auc_threshold=0.7,
                n_permutations=199, significance_level=0.05, use_reservoir_sampling=reservoir,
                monitoring_frequency=50, seed=seed)

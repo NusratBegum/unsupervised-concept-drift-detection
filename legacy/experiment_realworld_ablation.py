@@ -32,7 +32,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors.eadd import ExplainableAdversarialDriftDetector
+from detectors.eadd import EnhancedAdversarialDriftDetector
 from detectors.d3 import DiscriminativeDriftDetector2019
 from detectors.d3_lightgbm import DiscriminativeDriftDetectorLightGBM
 from experiment_camera_ready import EADDNoASPT
@@ -60,7 +60,7 @@ def load_dataset(name):
 # ──────────────────────────────────────────────────────────────
 # EADD with per-step logging
 # ──────────────────────────────────────────────────────────────
-class LoggingEADD(ExplainableAdversarialDriftDetector):
+class LoggingEADD(EnhancedAdversarialDriftDetector):
     """EADD that records AUC, H_pred, p-value and ASPT permutations at every check."""
 
     def __init__(self, **kwargs):

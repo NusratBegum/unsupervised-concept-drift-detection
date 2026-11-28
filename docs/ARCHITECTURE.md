@@ -22,7 +22,7 @@ Detections are stored, metrics are not, so a change of a metric or test needs no
 
 Every detector subclasses `UnsupervisedDriftDetector` (`detectors/base.py`) and implements `update(features: dict) -> bool`, called once per sample with the feature values only (labels never reach a detector).
 
-- `eadd.py`: `ExplainableAdversarialDriftDetector`, the thesis detector (below).
+- `eadd.py`: `EnhancedAdversarialDriftDetector`, the thesis detector (below).
 - `d3_lightgbm.py`: D3 with EADD's LightGBM classifier; `d3.py`: D3 with logistic regression (Gozuacik et al., 2019). Both use a sliding reference (the samples just before the current window) and alarm when the AUC reaches the threshold, with no test. They drop the sample that triggers a check, so `step=49` gives a check every 50 samples.
 - The other files are the upstream detectors of Lukats et al. (2024).
 - The Alibi Detect online detectors are not in `detectors/`: `baselines_online.py` wraps them and runs in its own environment.

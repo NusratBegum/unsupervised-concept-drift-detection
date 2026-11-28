@@ -2,6 +2,10 @@
 
 Main milestones, from the git history. Dates are commit dates; each registered plan was committed before its runs.
 
+## 2026-11-28: Naming and README
+- The EADD class is now `EnhancedAdversarialDriftDetector`, matching the thesis title; it was `ExplainableAdversarialDriftDetector`, an early working name. Only the name changed: every script, test and the legacy JCSSE scripts use the new name, and no run or result changed.
+- README: links to the `eadd` package and the live demo, the EADD pipeline and the recall and MTD figure, a Credits section, and "gradual or incremental drift" instead of "slow drift", as in the thesis.
+
 ## 2026-11-22: Documentation of the online comparison
 - README: the pairwise tests against the online detectors were not significant because the online detectors matched EADD's recall and had a lower MTD, and on H2 six streams give raw p = 0.0156 at best, which Holm over 12 tests raises to 0.19 (`results_final/online_tests.csv`); the earlier wording ("not significant with 3 seeds") was imprecise. The thesis was corrected in the same way (thesis commit 2fc9472). No code or result changed.
 

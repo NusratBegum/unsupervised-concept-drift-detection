@@ -15,7 +15,7 @@ import warnings
 warnings.filterwarnings("ignore")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors.eadd import ExplainableAdversarialDriftDetector
+from detectors.eadd import EnhancedAdversarialDriftDetector
 from synthetic_streams import synthetic_stream
 
 name = sys.argv[1] if len(sys.argv) > 1 else "SynthGradual"
@@ -23,7 +23,7 @@ seed = int(sys.argv[2]) if len(sys.argv) > 2 else 0
 stream = synthetic_stream(name, seed)  # 20,000 samples x 10 features; x0-x2 drift at 5k, 10k, 15k
 
 # experiment_final.EADD_KW: experiment_validity.FIXED plus the history null
-detector = ExplainableAdversarialDriftDetector(
+detector = EnhancedAdversarialDriftDetector(
     n_reference_samples=500, n_current_samples=200, auc_threshold=0.7, monitoring_frequency=50,
     n_permutations=199, significance_level=0.05, permutation_test="aspt", seed=seed,
     reservoir_after_current=True, perm_n_folds=None, aspt_alpha_split=1 / 3,

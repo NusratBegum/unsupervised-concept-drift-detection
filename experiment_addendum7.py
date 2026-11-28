@@ -17,7 +17,7 @@ import sys
 import numpy as np
 from scipy.stats import ks_2samp
 
-from detectors.eadd import ExplainableAdversarialDriftDetector as EADD
+from detectors.eadd import EnhancedAdversarialDriftDetector as EADD
 from experiment_confirm import ABRUPT, SLOW
 from experiment_final import DETECTORS, EADD_KW, offset
 from experiment_h2 import F_STREAMS

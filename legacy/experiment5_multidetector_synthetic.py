@@ -35,7 +35,7 @@ import json
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors.eadd import ExplainableAdversarialDriftDetector
+from detectors.eadd import EnhancedAdversarialDriftDetector
 from detectors.d3 import DiscriminativeDriftDetector2019
 from detectors.bndm import BayesianNonparametricDetectionMethod
 from detectors.csddm import ClusteredStatisticalTestDriftDetectionMethod
@@ -58,7 +58,7 @@ MAX_SAMPLES = 5000
 
 # Detector configurations with reasonable defaults
 DETECTORS = {
-    "EADD": (ExplainableAdversarialDriftDetector, {
+    "EADD": (EnhancedAdversarialDriftDetector, {
         "n_reference_samples": 500,
         "n_current_samples": 200,
         "auc_threshold": 0.7,

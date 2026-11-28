@@ -27,7 +27,7 @@ from typing import List, Dict
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors.eadd import ExplainableAdversarialDriftDetector
+from detectors.eadd import EnhancedAdversarialDriftDetector
 from detectors.d3 import DiscriminativeDriftDetector2019
 from metrics.drift import calculate_drift_metrics
 
@@ -134,7 +134,7 @@ def run_experiment_2(output_dir="experiments/results"):
         try:
             eadd_dets, eadd_time, eadd_detector = run_detector_on_stream(
                 stream,
-                ExplainableAdversarialDriftDetector,
+                EnhancedAdversarialDriftDetector,
                 {
                     "n_reference_samples": 500,
                     "n_current_samples": 200,

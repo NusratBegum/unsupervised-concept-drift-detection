@@ -47,7 +47,7 @@ from detectors import (
 )
 from detectors.d3 import DiscriminativeDriftDetector2019
 from detectors.d3_lightgbm import DiscriminativeDriftDetectorLightGBM
-from detectors.eadd import ExplainableAdversarialDriftDetector
+from detectors.eadd import EnhancedAdversarialDriftDetector
 
 MAX_SAMPLES = 100_000
 N_TRAINING_SAMPLES = 1000  # base classifier of lift-per-drift, as in Lukats et al.
@@ -69,7 +69,7 @@ def make_detector(name, seed, tau=0.7, test="aspt", freq=50, **eadd_kwargs):
         kwargs = dict(n_reference_samples=500, n_current_samples=200, auc_threshold=tau,
                       n_permutations=199, significance_level=0.05, monitoring_frequency=freq,
                       permutation_test=test, seed=seed)
-        return ExplainableAdversarialDriftDetector(**{**kwargs, **eadd_kwargs})
+        return EnhancedAdversarialDriftDetector(**{**kwargs, **eadd_kwargs})
     if name == "D3-LightGBM":
         return DiscriminativeDriftDetectorLightGBM(**{
             **dict(n_reference_samples=500, recent_samples_proportion=0.4, threshold=tau, seed=seed), **eadd_kwargs})

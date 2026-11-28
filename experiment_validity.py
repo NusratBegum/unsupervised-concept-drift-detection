@@ -31,7 +31,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import numpy as np
 
-from detectors.eadd import ExplainableAdversarialDriftDetector
+from detectors.eadd import EnhancedAdversarialDriftDetector
 from experiment_hypotheses import SEEDS_ANNOTATED, job_key, run_job
 from synthetic_streams import ar_stream, shuffled_stream
 
@@ -85,7 +85,7 @@ def warm_job(job):
     rng = np.random.default_rng([job["rep"], 11])
     X = rng.normal(size=(5200, 10)) if kind == "iid" else (
         shuffled_stream(arg, job["rep"], n=5200).X if kind == "real" else ar_stream(arg, job["rep"], n=5200).X)
-    det = ExplainableAdversarialDriftDetector(n_permutations=99, permutation_test="full", seed=job["rep"],
+    det = EnhancedAdversarialDriftDetector(n_permutations=99, permutation_test="full", seed=job["rep"],
                                               monitoring_frequency=10**9, **cfg)
     for x in X[5200 - n:]:
         det.update(dict(enumerate(x)))
@@ -102,7 +102,7 @@ def p_job(job):
     if job["config"].startswith("warm"):
         return warm_job(job)
     ref, cur, t_ref, t_cur, X = window_pair(job["source"], job["rep"])
-    det = ExplainableAdversarialDriftDetector(n_permutations=99, permutation_test="full",
+    det = EnhancedAdversarialDriftDetector(n_permutations=99, permutation_test="full",
                                               seed=job["rep"], **CONFIGS[job["config"]])
     if det.null == "history":  # the detector's state at t = 5,200, with arrival times
         Xt = np.column_stack([X, np.arange(len(X))])

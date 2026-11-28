@@ -24,7 +24,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors.eadd import ExplainableAdversarialDriftDetector
+from detectors.eadd import EnhancedAdversarialDriftDetector
 from detectors.d3 import DiscriminativeDriftDetector2019
 from experiment1_temporal_patterns import (
     generate_abrupt_drift,
@@ -43,7 +43,7 @@ from experiment4_false_alarms import (
 # ──────────────────────────────────────────────────────────────
 # EADD without ASPT (LightGBM-only ablation)
 # ──────────────────────────────────────────────────────────────
-class EADDNoASPT(ExplainableAdversarialDriftDetector):
+class EADDNoASPT(EnhancedAdversarialDriftDetector):
     """EADD with ASPT disabled: drift confirmed when AUC > tau (no permutation test)."""
 
     def _aspt_test(self, ref_data, cur_data, actual_auc):
@@ -71,7 +71,7 @@ def detected_within(detections, drift_point, tol_after=2000):
 
 
 def make_eadd(seed=42):
-    return ExplainableAdversarialDriftDetector(
+    return EnhancedAdversarialDriftDetector(
         n_reference_samples=500, n_current_samples=200, auc_threshold=0.7,
         n_permutations=199, significance_level=0.05, monitoring_frequency=50, seed=seed)
 
@@ -114,7 +114,7 @@ def runtime_scaling(out_dir):
         X = np.vstack([X_pre, X_post])
         # Build EADD with custom N_cur (and matching N_ref=500 by default)
         for name, factory in [
-            ("EADD-Full", lambda: ExplainableAdversarialDriftDetector(
+            ("EADD-Full", lambda: EnhancedAdversarialDriftDetector(
                 n_reference_samples=500, n_current_samples=N, auc_threshold=0.7,
                 n_permutations=199, significance_level=0.05, monitoring_frequency=50, seed=42)),
             ("EADD-NoASPT", lambda: EADDNoASPT(

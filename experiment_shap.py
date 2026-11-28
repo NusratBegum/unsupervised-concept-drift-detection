@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 from analyze_benchmark import tolerance
-from detectors.eadd import ExplainableAdversarialDriftDetector
+from detectors.eadd import EnhancedAdversarialDriftDetector
 from experiment_benchmark import INJECTED
 from experiment_hypotheses import SEEDS_ANNOTATED, job_key
 from experiment_validity import FIXED, run
@@ -34,7 +34,7 @@ STREAMS = ["SynthAbrupt", "SynthGradual", "SynthIncremental", "SynthRecurring"] 
 
 def shap_job(job):
     stream = synthetic_stream(job["dataset"], job["seed"])
-    det = ExplainableAdversarialDriftDetector(
+    det = EnhancedAdversarialDriftDetector(
         n_reference_samples=500, n_current_samples=200, auc_threshold=0.7, n_permutations=199,
         significance_level=0.05, monitoring_frequency=50, seed=job["seed"], **FIXED, null="history",
         history_stride=job.get("history_stride", 50))  # the 17 Nov SHAP runs used stride 50

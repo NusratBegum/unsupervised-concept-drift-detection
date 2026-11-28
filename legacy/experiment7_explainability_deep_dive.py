@@ -32,7 +32,7 @@ import json
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors.eadd import ExplainableAdversarialDriftDetector
+from detectors.eadd import EnhancedAdversarialDriftDetector
 from detectors.d3 import DiscriminativeDriftDetector2019
 
 FIGURE_DIR = "experiments/figures"
@@ -92,7 +92,7 @@ def generate_covariate_shift(n_samples=10000, n_features=10, drift_point=5000, s
 
 def run_eadd_with_reports(X, drift_point, scenario_name):
     """Run EADD and collect all detection reports."""
-    detector = ExplainableAdversarialDriftDetector(
+    detector = EnhancedAdversarialDriftDetector(
         n_reference_samples=500, n_current_samples=200,
         auc_threshold=0.7, n_permutations=199,
         significance_level=0.05, monitoring_frequency=50, seed=SEED,

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 # See LICENSE-EADD for full terms. Noncommercial use only.
 """
-Demo: Explainable Adversarial Drift Detection (EADD)
+Demo: Enhanced Adversarial Drift Detection (EADD)
 =====================================================
 Run this script to see how EADD detects concept drift and explains
 which features are responsible, with automated prescriptions.
@@ -23,13 +23,13 @@ from datasets import (
     Electricity,
     SineClusters,
 )
-from detectors import ExplainableAdversarialDriftDetector
+from detectors import EnhancedAdversarialDriftDetector
 
 
 def run_eadd_on_dataset(stream, name, max_samples=15_000):
     """Run EADD on a single dataset and print detailed detection reports."""
 
-    detector = ExplainableAdversarialDriftDetector(
+    detector = EnhancedAdversarialDriftDetector(
         n_reference_samples=500,
         n_current_samples=200,
         auc_threshold=0.7,
@@ -115,7 +115,7 @@ def run_eadd_on_dataset(stream, name, max_samples=15_000):
 
 def main():
     print("╔══════════════════════════════════════════════════════════════════════╗")
-    print("║   EADD — Explainable Adversarial Drift Detection  (Demo)           ║")
+    print("║   EADD — Enhanced Adversarial Drift Detection  (Demo)           ║")
     print("║   Author: Nusrat Begum | Mahidol University Thesis 2026            ║")
     print("╚══════════════════════════════════════════════════════════════════════╝")
 
