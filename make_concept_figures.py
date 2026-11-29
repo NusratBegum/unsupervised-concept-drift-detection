@@ -69,7 +69,7 @@ def concept():
         ax.fill_between(x, r, where=r > 1e-3, fc="none", ec=BLUE, hatch="///", lw=0)
         ax.plot(np.where(c > 1e-3, x, np.nan), c, color=GREEN, lw=1.2, solid_capstyle="butt")
         ax.plot(np.where(r > 1e-3, x, np.nan), r, color=BLUE, lw=1.2, ls=DASH)
-        panel_label(ax, letter, name, "lower left", (0, 1), dy_pt=4)
+        panel_label(ax, letter, "", "lower left", (0, 1), dy_pt=4)
         ax.set_xlim(-4, 9); ax.set_ylim(0, 0.46)
         ax.set_xticks([-4, 0, 4, 8]); ax.set_yticks([0, 0.2, 0.4])
         ax.set_xlabel("Feature Value $x$")
@@ -96,7 +96,7 @@ def patterns():
             ax.axvline(p, color=INK, ls=DASH, lw=0.8, zorder=2)
         ax.scatter(t[::10], v[::10], s=1.5, color=NEUTRAL, alpha=DOT_ALPHA, lw=0, zorder=1)
         m = np.convolve(v, np.ones(200) / 200, mode="same")
-        ax.plot(t[100:-100], m[100:-100], color=GREEN, lw=1.2, zorder=3)
+        ax.plot(t[100:-100], m[100:-100], color={"Abrupt": BLUE, "Gradual": GREEN, "Incremental": AMBER, "Recurring": "#6A3D9A"}[kind], lw=1.4, zorder=3)
         panel_label(ax, letter, kind, "upper left", (0.008, 0.94))
         ax.set_yticks([-3, 0, 3, 6])
         ax.tick_params(axis="x", bottom=ax is axs[-1])
@@ -106,13 +106,13 @@ def patterns():
     axs[-1].set_xlabel("Sample")
     fig.supylabel("Drifting Feature", fontsize=9)
     leg = axs[0].legend(
-        handles=[Line2D([], [], ls="", marker="o", ms=3, mfc=NEUTRAL, mec="none", alpha=DOT_ALPHA,
+        handles=[Line2D([], [], ls="", marker="o", ms=5, mfc=NEUTRAL, mec="none", alpha=0.8,
                         label="Every 10th Sample"),
-                 Line2D([], [], color=GREEN, lw=1.2, label="Moving Mean"),
+                 Line2D([], [], color=INK, lw=1.4, label="Moving Mean"),
                  Line2D([], [], color=INK, lw=0.8, ls=DASH, label="Drift Point"),
                  Patch(fc=BAND, lw=0, label="Transition")],
         loc="lower right", bbox_to_anchor=(1, 1.0), ncol=4, borderaxespad=0.7,
-        handlelength=1.8, columnspacing=LEGEND_COLSPACE, handletextpad=0.5)
+        handlelength=1.8, columnspacing=LEGEND_COLSPACE, handletextpad=0.5, fontsize=9, frameon=True, edgecolor=INK)
     fig.savefig(os.path.join(OUT, "fig_drift_patterns.pdf"))
     check_legend_clear(fig, axs[0], leg)
 
