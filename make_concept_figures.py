@@ -4,6 +4,8 @@
 """Vector concept figures for thesis Chapter 2 (experiments/results_final/figures/).
   fig_c2st_concept.pdf: no drift vs drift as a classifier sees it
   fig_drift_patterns.pdf: the four drift patterns of the synthetic streams used in the thesis
+  fig_drift_nature.pdf: feature drift, concept drift and label shift on a spam-filter example
+  fig_localisation.pdf: drift localisation by samples and by features
 Style: docs/design/MU-IEEE-Paper.md in the workspace (5.8 in wide, Arial 8-9 pt, 1 pt axes,
 reference = blue dashed + hatch, current = green solid, highlights = amber dashed).
   python make_concept_figures.py"""
@@ -25,12 +27,13 @@ from synthetic_streams import POINTS, SyntheticStream
 OUT = os.path.join("experiments", "results_final", "figures")
 BLUE, GREEN, AMBER, NEUTRAL, INK = "#0035AD", "#006C6C", "#D55E00", "#595959", "#1A1A1A"
 GREEN_TINT, AMBER_TINT = "#E6F0F0", "#FBEADF"
+PURPLE = "#6A3D9A"
+PATTERN_COLOR = {"Abrupt": BLUE, "Gradual": GREEN, "Incremental": AMBER, "Recurring": PURPLE}
 BAND = "#DDDDDD"  # transition bands remain distinct from the white background in grayscale
 DOT_ALPHA = 0.45  # Neutral at 45% prints as light grey, below the moving-mean line in grayscale
 DASH = (0, (4, 2))
 BAND_HATCH = "//"  # transition bands: sparse amber hatch over the amber tint; "////" outweighed the mean line in gs/Quartz renders
 BAND_HATCH_LW = 0.35  # thinner than the 0.5 pt rc default so the band stays below the 1.2 pt mean line
-LEGEND_COLSPACE = 1.8  # right-anchored legend: puts every handle between the drift lines (checked below)
 WIDTH = 5.8  # thesis text width in inches; included at \textwidth, so 1:1
 plt.rcParams.update({
     # Arial Unicode MS only supplies glyphs Arial lacks (the "≫" in panel (b))
@@ -77,9 +80,10 @@ def concept():
     axs[1].annotate("", xy=(5.5, 0.43), xytext=(2.0, 0.43),
                     arrowprops=dict(arrowstyle="-|>", color=NEUTRAL, lw=1.0, mutation_scale=8, shrinkA=0, shrinkB=0))
     axs[0].set_ylabel("Density")
-    axs[0].legend(handles=[Patch(fc="white", ec=BLUE, hatch="///", ls="--", lw=1.0, label="Reference"),
-                           Patch(fc=GREEN_TINT, ec=GREEN, lw=1.0, label="Current")],
-                  loc="upper left", handlelength=1.6, handleheight=0.9, borderaxespad=0.2)
+    # every legend: outside the plots, top right, one entry per row (student, 29 Nov)
+    fig.legend(handles=[Patch(fc="white", ec=BLUE, hatch="///", ls="--", lw=1.0, label="Reference"),
+                        Patch(fc=GREEN_TINT, ec=GREEN, lw=1.0, label="Current")],
+               loc="outside right upper", ncol=1, handlelength=1.6, handleheight=0.9)
     fig.savefig(os.path.join(OUT, "fig_c2st_concept.pdf"))
 
 
@@ -96,7 +100,7 @@ def patterns():
             ax.axvline(p, color=INK, ls=DASH, lw=0.8, zorder=2)
         ax.scatter(t[::10], v[::10], s=1.5, color=NEUTRAL, alpha=DOT_ALPHA, lw=0, zorder=1)
         m = np.convolve(v, np.ones(200) / 200, mode="same")
-        ax.plot(t[100:-100], m[100:-100], color={"Abrupt": BLUE, "Gradual": GREEN, "Incremental": AMBER, "Recurring": "#6A3D9A"}[kind], lw=1.4, zorder=3)
+        ax.plot(t[100:-100], m[100:-100], color=PATTERN_COLOR[kind], lw=1.4, zorder=3)
         panel_label(ax, letter, kind, "upper left", (0.008, 0.94))
         ax.set_yticks([-3, 0, 3, 6])
         ax.tick_params(axis="x", bottom=ax is axs[-1])
@@ -105,31 +109,78 @@ def patterns():
     axs[-1].xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
     axs[-1].set_xlabel("Sample")
     fig.supylabel("Drifting Feature", fontsize=9)
-    leg = axs[0].legend(
+    fig.legend(
         handles=[Line2D([], [], ls="", marker="o", ms=5, mfc=NEUTRAL, mec="none", alpha=0.8,
                         label="Every 10th Sample"),
-                 Line2D([], [], color=INK, lw=1.4, label="Moving Mean"),
+                 *[Line2D([], [], color=c, lw=1.4, label=f"Moving Mean, {k}") for k, c in PATTERN_COLOR.items()],
                  Line2D([], [], color=INK, lw=0.8, ls=DASH, label="Drift Point"),
                  Patch(fc=BAND, lw=0, label="Transition")],
-        loc="lower right", bbox_to_anchor=(1, 1.0), ncol=4, borderaxespad=0.7,
-        handlelength=1.8, columnspacing=LEGEND_COLSPACE, handletextpad=0.5, fontsize=9, frameon=True, edgecolor=INK)
+        loc="outside right upper", ncol=1, handlelength=1.8, handletextpad=0.5)
     fig.savefig(os.path.join(OUT, "fig_drift_patterns.pdf"))
-    check_legend_clear(fig, axs[0], leg)
 
 
-def check_legend_clear(fig, ax, leg, min_gap_pt=4):
-    """Self-check: the legend floats above the axes and no handle sits within min_gap_pt of a drift line."""
-    pt = fig.dpi / 72
-    gap = (leg.get_window_extent().y0 - ax.get_window_extent().y1) / pt
-    assert gap >= min_gap_pt, f"legend only {gap:.1f} pt above the axes"
-    lines_px = [ax.transData.transform((p, 0))[0] for p in POINTS]
-    for h in leg.legend_handles:
-        e = h.get_window_extent()
-        hit = [x for x in lines_px if e.x0 - min_gap_pt * pt <= x <= e.x1 + min_gap_pt * pt]
-        assert not hit, f"legend handle {h.get_label()!r} sits over a drift line"
+
+def drift_nature():
+    """Spam filter with two features: what each type of drift changes. (c) keeps every email of (a) in place
+    and only relabels the ones between the old and the new boundary, so P(X) is unchanged there."""
+    rng = np.random.default_rng(7)
+    normal = rng.normal([2.0, 2.0], 0.55, (40, 2))
+    spam = rng.normal([5.0, 5.0], 0.55, (40, 2))
+    old = lambda x: 7.0 - x  # old boundary x2 = 7 - x1: spam above it
+    new = lambda x: 4.4 - x  # spammers now write with fewer links and capitals: part of the old normal cloud is spam
+    panels = [("a", "Before", normal, spam, False),
+              ("b", "Feature Drift", normal + [1.2, -0.9], spam + [1.2, -0.9], False),  # moves along the boundary
+              ("c", "Concept Drift", None, None, True),
+              ("d", "Label Shift", normal[:10], np.vstack([spam, rng.normal([5.0, 5.0], 0.55, (40, 2))]), False)]
+    fig, axs = plt.subplots(2, 2, figsize=(WIDTH, 4.2), sharex=True, sharey=True, layout="constrained")
+    xs = np.linspace(0, 7.5, 2)
+    for ax, (letter, title, n, sp, concept) in zip(axs.flat, panels):
+        if concept:
+            pts = np.vstack([normal, spam])
+            is_spam = pts[:, 1] > new(pts[:, 0])
+            n, sp = pts[~is_spam], pts[is_spam]
+            ax.plot(xs, new(xs), color=AMBER, lw=1.4, zorder=1)
+        ax.plot(xs, old(xs), color=INK, lw=1.0, ls=DASH, zorder=1)
+        ax.scatter(n[:, 0], n[:, 1], s=16, marker="o", fc=BLUE, ec="white", lw=0.5, zorder=2)
+        ax.scatter(sp[:, 0], sp[:, 1], s=16, marker="s", fc=GREEN, ec="white", lw=0.5, zorder=2)
+        panel_label(ax, letter, title, "lower left", (0, 1), dy_pt=3)
+        ax.set_xlim(0, 7.5); ax.set_ylim(0, 7.5); ax.set_xticks([0, 2, 4, 6]); ax.set_yticks([0, 2, 4, 6])
+    for ax in axs[1]: ax.set_xlabel("Links per Email")
+    for ax in axs[:, 0]: ax.set_ylabel("Capital Words")
+    fig.legend(handles=[Line2D([], [], ls="", marker="o", ms=5, mfc=BLUE, mec="white", label="Normal Email"),
+                        Line2D([], [], ls="", marker="s", ms=5, mfc=GREEN, mec="white", label="Spam"),
+                        Line2D([], [], color=INK, lw=1.0, ls=DASH, label="Boundary Before"),
+                        Line2D([], [], color=AMBER, lw=1.4, label="Boundary After")],
+               loc="outside right upper", ncol=1, handlelength=1.8)
+    fig.savefig(os.path.join(OUT, "fig_drift_nature.pdf"))
+
+
+def localisation():
+    """(a) which samples changed: a region of the data space; (b) which features changed: a size per feature."""
+    old = [(0.4, 0.5), (0.9, 1.2), (1.3, 0.4), (1.7, 2.1), (2.2, 0.9), (2.5, 1.6), (2.8, 2.6), (0.6, 2.4), (1.2, 2.9),
+           (2.1, 0.3), (3.0, 0.7), (3.6, 1.1), (4.3, 0.5), (4.6, 1.3), (0.3, 1.7), (1.9, 1.4), (2.6, 0.5), (3.9, 0.4)]
+    new = [(3.5, 2.0), (3.9, 2.5), (4.4, 2.1), (3.6, 2.7), (4.5, 2.8), (4.1, 1.9), (3.4, 2.4)]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(WIDTH, 2.2), layout="constrained")
+    a.add_patch(plt.Rectangle((3.2, 1.7), 1.6, 1.3, fc=AMBER_TINT, ec=AMBER, ls=DASH, lw=1.0, zorder=0))
+    a.scatter(*zip(*old), s=18, fc=NEUTRAL, ec="white", lw=0.5, zorder=2)
+    a.scatter(*zip(*new), s=18, fc=AMBER, ec="white", lw=0.5, zorder=2)
+    a.set_xlim(0, 5); a.set_ylim(0, 3.2); a.set_xticks([]); a.set_yticks([])
+    a.set_xlabel("Feature $x_1$"); a.set_ylabel("Feature $x_2$")
+    panel_label(a, "a", "Sample Localisation", "lower left", (0, 1), dy_pt=3)
+    h = [0.3, 2.6, 0.2, 0.4, 2.1, 0.25]
+    b.bar(range(1, 7), h, width=0.6, color=[AMBER if v > 1 else NEUTRAL for v in h], ec="white", lw=0.5)
+    b.set_xticks(range(1, 7), [f"$x_{i}$" for i in range(1, 7)]); b.set_yticks([])
+    b.set_xlabel("Feature"); b.set_ylabel("Size of Change")
+    panel_label(b, "b", "Feature Localisation", "lower left", (0, 1), dy_pt=3)
+    fig.legend(handles=[Line2D([], [], ls="", marker="o", ms=5, mfc=NEUTRAL, mec="white", label="Unchanged"),
+                        Line2D([], [], ls="", marker="o", ms=5, mfc=AMBER, mec="white", label="Changed")],
+               loc="outside right upper", ncol=1)
+    fig.savefig(os.path.join(OUT, "fig_localisation.pdf"))
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     concept()
     patterns()
+    drift_nature()
+    localisation()
