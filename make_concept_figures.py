@@ -60,9 +60,10 @@ def concept():
     fig, axs = plt.subplots(1, 2, figsize=(WIDTH, 2.0), sharey=True, layout="constrained")
     fig.get_layout_engine().set(wspace=0.075)  # 0.30 in between the panel boxes
     # words, not "≈"/"≫": the advisor marked the symbol shorthand in prose (rulebook R11)
-    for ax, mu, letter, name in ((axs[0], 2.15, "a", "No Drift, AUC near 0.5"),
-                                 (axs[1], 5.5, "b", "Drift, AUC Well above 0.5")):
-        c = norm.pdf(x, mu, 1.0 if mu < 3 else 1.2)
+    # (a) equal distributions; (b) the same distribution moved: only the mean changes
+    for ax, mu, letter, name in ((axs[0], 2.0, "a", "No Drift, AUC near 0.5"),
+                                 (axs[1], 5.5, "b", "Mean Shift, AUC Well above 0.5")):
+        c = norm.pdf(x, mu, 1.0)
         # curves and fills stop where the density is below 1e-3, so no flat tail runs along the axis
         ax.fill_between(x, c, where=c > 1e-3, fc=GREEN_TINT, lw=0)
         ax.fill_between(x, r, where=r > 1e-3, fc="none", ec=BLUE, hatch="///", lw=0)
