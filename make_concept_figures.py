@@ -91,18 +91,8 @@ def patterns():
     kinds = ("Abrupt", "Gradual", "Incremental", "Recurring")
     fig, axs = plt.subplots(4, 1, figsize=(WIDTH, 4.0), sharex=True, sharey=True, layout="constrained")
     for ax, letter, kind in zip(axs, "abcd", kinds):
-        s = SyntheticStream(kind, 0)
-        v = s.X[:, 0]
-        t = np.arange(len(v))
-        for p in POINTS:
-            if kind in ("Gradual", "Incremental"):
-                ax.axvspan(p, p + 1000, fc=BAND, lw=0, zorder=0)
-            ax.axvline(p, color=INK, ls=DASH, lw=0.8, zorder=2)
-        ax.scatter(t[::10], v[::10], s=1.5, color=NEUTRAL, alpha=DOT_ALPHA, lw=0, zorder=1)
-        m = np.convolve(v, np.ones(200) / 200, mode="same")
-        ax.plot(t[100:-100], m[100:-100], color=PATTERN_COLOR[kind], lw=1.4, zorder=3)
+        pattern_panel(ax, kind)
         panel_label(ax, letter, kind, "upper left", (0.008, 0.94))
-        ax.set_yticks([-3, 0, 3, 6])
         ax.tick_params(axis="x", bottom=ax is axs[-1])
     axs[0].set_xlim(0, 20_000); axs[0].set_ylim(-4.5, 6.8)  # every plotted point lies in [-4.1, 6.0]
     axs[-1].set_xticks(range(0, 20_001, 5_000))
@@ -120,39 +110,101 @@ def patterns():
 
 
 
-def drift_nature():
-    """Spam filter with two features: what each type of drift changes. (c) keeps every email of (a) in place
-    and only relabels the ones between the old and the new boundary, so P(X) is unchanged there."""
+NATURE = ("Before", "Feature Drift", "Concept Drift", "Label Shift")
+
+
+def nature_data():
     rng = np.random.default_rng(7)
     normal = rng.normal([2.0, 2.0], 0.55, (40, 2))
     spam = rng.normal([5.0, 5.0], 0.55, (40, 2))
-    old = lambda x: 7.0 - x  # old boundary x2 = 7 - x1: spam above it
-    new = lambda x: 4.4 - x  # spammers now write with fewer links and capitals: part of the old normal cloud is spam
-    panels = [("a", "Before", normal, spam, False),
-              ("b", "Feature Drift", normal + [1.2, -0.9], spam + [1.2, -0.9], False),  # moves along the boundary
-              ("c", "Concept Drift", None, None, True),
-              ("d", "Label Shift", normal[:10], np.vstack([spam, rng.normal([5.0, 5.0], 0.55, (40, 2))]), False)]
-    fig, axs = plt.subplots(2, 2, figsize=(WIDTH, 4.2), sharex=True, sharey=True, layout="constrained")
+    extra = rng.normal([5.0, 5.0], 0.55, (40, 2))
+    return normal, spam, extra
+
+
+def nature_panel(ax, kind, data):
+    """One drift type on a spam filter with two features. Concept drift keeps every email of "Before" in place
+    and only relabels the ones between the old and the new boundary, so P(X) is unchanged there."""
+    normal, spam, extra = data
+    old = lambda x: 7.0 - x  # boundary before: spam above it
+    new = lambda x: 4.4 - x  # spammers now write with fewer links and capitals
     xs = np.linspace(0, 7.5, 2)
-    for ax, (letter, title, n, sp, concept) in zip(axs.flat, panels):
-        if concept:
-            pts = np.vstack([normal, spam])
-            is_spam = pts[:, 1] > new(pts[:, 0])
-            n, sp = pts[~is_spam], pts[is_spam]
-            ax.plot(xs, new(xs), color=AMBER, lw=1.4, zorder=1)
-        ax.plot(xs, old(xs), color=INK, lw=1.0, ls=DASH, zorder=1)
-        ax.scatter(n[:, 0], n[:, 1], s=16, marker="o", fc=BLUE, ec="white", lw=0.5, zorder=2)
-        ax.scatter(sp[:, 0], sp[:, 1], s=16, marker="s", fc=GREEN, ec="white", lw=0.5, zorder=2)
-        panel_label(ax, letter, title, "lower left", (0, 1), dy_pt=3)
-        ax.set_xlim(0, 7.5); ax.set_ylim(0, 7.5); ax.set_xticks([0, 2, 4, 6]); ax.set_yticks([0, 2, 4, 6])
+    n, sp = {"Before": (normal, spam), "Feature Drift": (normal + [1.2, -0.9], spam + [1.2, -0.9]),
+             "Label Shift": (normal[:10], np.vstack([spam, extra])), "Concept Drift": (None, None)}[kind]
+    if kind == "Concept Drift":
+        pts = np.vstack([normal, spam])
+        is_spam = pts[:, 1] > new(pts[:, 0])
+        n, sp = pts[~is_spam], pts[is_spam]
+        ax.plot(xs, new(xs), color=AMBER, lw=1.4, zorder=1)
+    ax.plot(xs, old(xs), color=INK, lw=1.0, ls=DASH, zorder=1)
+    ax.scatter(n[:, 0], n[:, 1], s=16, marker="o", fc=BLUE, ec="white", lw=0.5, zorder=2)
+    ax.scatter(sp[:, 0], sp[:, 1], s=16, marker="s", fc=GREEN, ec="white", lw=0.5, zorder=2)
+    ax.set_xlim(0, 7.5); ax.set_ylim(0, 7.5); ax.set_xticks([0, 2, 4, 6]); ax.set_yticks([0, 2, 4, 6])
+
+
+def nature_legend(fig, after=True):
+    h = [Line2D([], [], ls="", marker="o", ms=5, mfc=BLUE, mec="white", label="Normal Email"),
+         Line2D([], [], ls="", marker="s", ms=5, mfc=GREEN, mec="white", label="Spam"),
+         Line2D([], [], color=INK, lw=1.0, ls=DASH, label="Boundary Before"),
+         Line2D([], [], color=AMBER, lw=1.4, label="Boundary After")]
+    fig.legend(handles=h if after else h[:3], loc="outside right upper", ncol=1, handlelength=1.8)
+
+
+def drift_nature():
+    data = nature_data()
+    fig, axs = plt.subplots(2, 2, figsize=(WIDTH, 4.2), sharex=True, sharey=True, layout="constrained")
+    for ax, letter, kind in zip(axs.flat, "abcd", NATURE):
+        nature_panel(ax, kind, data)
+        panel_label(ax, letter, kind, "lower left", (0, 1), dy_pt=3)
     for ax in axs[1]: ax.set_xlabel("Links per Email")
     for ax in axs[:, 0]: ax.set_ylabel("Capital Words")
-    fig.legend(handles=[Line2D([], [], ls="", marker="o", ms=5, mfc=BLUE, mec="white", label="Normal Email"),
-                        Line2D([], [], ls="", marker="s", ms=5, mfc=GREEN, mec="white", label="Spam"),
-                        Line2D([], [], color=INK, lw=1.0, ls=DASH, label="Boundary Before"),
-                        Line2D([], [], color=AMBER, lw=1.4, label="Boundary After")],
-               loc="outside right upper", ncol=1, handlelength=1.8)
+    nature_legend(fig)
     fig.savefig(os.path.join(OUT, "fig_drift_nature.pdf"))
+
+
+def pattern_panel(ax, kind):
+    s = SyntheticStream(kind, 0)
+    v = s.X[:, 0]
+    t = np.arange(len(v))
+    for p in POINTS:
+        if kind in ("Gradual", "Incremental"):
+            ax.axvspan(p, p + 1000, fc=BAND, lw=0, zorder=0)
+        ax.axvline(p, color=INK, ls=DASH, lw=0.8, zorder=2)
+    ax.scatter(t[::10], v[::10], s=1.5, color=NEUTRAL, alpha=DOT_ALPHA, lw=0, zorder=1)
+    m = np.convolve(v, np.ones(200) / 200, mode="same")
+    ax.plot(t[100:-100], m[100:-100], color=PATTERN_COLOR[kind], lw=1.4, zorder=3)
+    ax.set_xlim(0, 20_000); ax.set_ylim(-4.5, 6.8); ax.set_yticks([-3, 0, 3, 6])
+    ax.set_xticks(range(0, 20_001, 5_000))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
+
+
+def type_slides():
+    """One image per drift type (PDF for print, PNG at 300 dpi for slides): docs/defense/deck/img/types."""
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "defense", "deck", "img", "types")
+    os.makedirs(out, exist_ok=True)
+    data = nature_data()
+    for kind in NATURE:
+        fig, ax = plt.subplots(figsize=(4.2, 2.8), layout="constrained")
+        nature_panel(ax, kind, data)
+        ax.set_title(kind, loc="left", fontsize=10, fontweight="bold")
+        ax.set_xlabel("Links per Email"); ax.set_ylabel("Capital Words")
+        nature_legend(fig, after=kind == "Concept Drift")
+        name = "type_" + kind.lower().replace(" ", "_")
+        fig.savefig(os.path.join(out, name + ".pdf")); fig.savefig(os.path.join(out, name + ".png"), dpi=300)
+        plt.close(fig)
+    for kind in PATTERN_COLOR:
+        fig, ax = plt.subplots(figsize=(5.2, 2.2), layout="constrained")
+        pattern_panel(ax, kind)
+        ax.set_title(f"{kind} Drift", loc="left", fontsize=10, fontweight="bold")
+        ax.set_xlabel("Sample"); ax.set_ylabel("Drifting Feature")
+        handles = [Line2D([], [], ls="", marker="o", ms=5, mfc=NEUTRAL, mec="none", alpha=0.8, label="Every 10th Sample"),
+                   Line2D([], [], color=PATTERN_COLOR[kind], lw=1.4, label="Moving Mean"),
+                   Line2D([], [], color=INK, lw=0.8, ls=DASH, label="Drift Point")]
+        if kind in ("Gradual", "Incremental"):
+            handles.append(Patch(fc=BAND, lw=0, label="Transition"))
+        fig.legend(handles=handles, loc="outside right upper", ncol=1, handlelength=1.8)
+        name = "type_" + kind.lower()
+        fig.savefig(os.path.join(out, name + ".pdf")); fig.savefig(os.path.join(out, name + ".png"), dpi=300)
+        plt.close(fig)
 
 
 def localisation():
@@ -184,3 +236,4 @@ if __name__ == "__main__":
     patterns()
     drift_nature()
     localisation()
+    type_slides()
