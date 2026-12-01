@@ -4,7 +4,7 @@
 
 Code, raw runs and registered analysis plans for the M.Sc. thesis *Enhanced Adversarial Drift Detection for MLOps Feature Monitoring* (Nusrat Begum, Faculty of ICT, Mahidol University, 2026; LaTeX source: [Nusrat-Thesis-Mahidol-University](https://github.com/NusratBegum/Nusrat-Thesis-Mahidol-University)). An earlier version was published at [JCSSE 2026 (IEEE Xplore)](https://ieeexplore.ieee.org/document/11596765) (source: [JCSEE-Submission](https://github.com/NusratBegum/JCSEE-Submission)). The repository is a fork of [DFKI-NI/unsupervised-concept-drift-detection](https://github.com/DFKI-NI/unsupervised-concept-drift-detection), the benchmark of [Lukats et al. (2024)](https://link.springer.com/article/10.1007/s41060-024-00620-y).
 
-**Use EADD in your own project:** the [`eadd` package](https://github.com/NusratBegum/eadd) (`pip install eadd`, command line `eadd detect data.csv`, MCP server for AI assistants) gives the same alarms as `detectors/eadd.py` with the final-test settings. **[Live demo](https://eadd-demo.vercel.app)**.
+**Use EADD in your own project:** the [`eadd` package](https://github.com/NusratBegum/eadd) ([installation](https://github.com/NusratBegum/eadd#install), command line `eadd detect data.csv`, MCP server for AI assistants) gives the same alarms as `detectors/eadd.py` with the final-test settings. **[Live demo](https://eadd-demo.vercel.app)**.
 
 ## Summary
 
@@ -29,7 +29,7 @@ Seeds 3000-3009; 21 drift streams (7 abrupt, 7 gradual, 7 incremental: synthetic
 
 ![Recall and mean time to detection by drift pattern: EADD, D3-LightGBM and D3](docs/img/fig_final_recall_mtd.png)
 
-Against the newer online detectors (seeds 3000-3002), EADD has the best mean recall rank and 4.5 to 6.5 times fewer false alarms on gradual or incremental drift streams (1.5 vs 6.9-9.9 per stream); the online detectors detect faster, and CVM-Online has the best mean MTD rank (1.90). All numbers: [`experiments/results_final/results.csv`](experiments/results_final/results.csv), `per_type.csv`, `per_stream.csv`, `h2a.csv`, `h4_per_stream.csv`, `online_*.csv`.
+Against the newer online detectors (seeds 3000-3002), EADD had the best mean recall rank. On gradual or incremental streams it raised 1.52 false alarms per stream against 6.88–9.88 for the online detectors. CVM-Online and LSDD-Online had lower mean time to detection (224 and 365 samples) than EADD (443), and MMD-Online had higher MTD (463). All numbers: [`experiments/results_final/results.csv`](experiments/results_final/results.csv), `per_type.csv`, `per_stream.csv`, `h2a.csv`, `h4_per_stream.csv`, `online_*.csv`.
 
 ### Registered tests and how to reproduce them
 
@@ -41,7 +41,7 @@ Each test of addenda 1-6 uses new seeds; addendum 7 reuses earlier seeds for thr
 | New H2 (addendum 3) | 2000-2009 | `experiment_h2.py`, `analyze_confirm.py` | `h2_new*.csv` | fewer false alarms supported; test validity 8 of 10 |
 | Robustness R1/R2 (addendum 4) | 1000-1009 | `experiment_robust.py`, `analyze_confirm.py` | `robust*.csv` | H1 holds with identical check schedules |
 | **Final test of H1-H4 (addendum 5)** | **3000-3009** | `experiment_final.py`, `analyze_final.py` | `experiments/results_final/results.csv` | **H1, H2, H3, H4 supported** |
-| Newer online detectors (addenda 6-6b) | 3000-3002 | `baselines_online.py`, `analyze_final.py` | `experiments/results_final/online_*.csv` | best recall rank, fewer false alarms; pairwise tests not significant, because the online detectors matched EADD's recall and were faster, and six streams give at best Holm p = 0.19 over 12 tests (MMD-Online, LSDD-Online and CVM-Online; CVM-Online has the best delay rank and the most false alarms) |
+| Newer online detectors (addenda 6-6b) | 3000-3002 | `baselines_online.py`, `analyze_final.py` | `experiments/results_final/online_*.csv` | EADD had the best mean recall rank and CVM-Online had the best mean MTD rank. None of the 12 pairwise Wilcoxon comparisons passed Holm adjustment (smallest adjusted p = 0.19). |
 | Secondary checks (addendum 7): 7a TreeSHAP vs univariate rankings, 7b source of the H2 effect, 7c ASPT wall-clock time with the history null | 7a 3000-3009, 7b 3000-3004, 7c 42 and 142 | `experiment_addendum7.py` (7c: `--timing`), `analyze_addendum7.py` | `experiments/results_addendum7/` | 7a: TreeSHAP precision@k 0.75 below KS 0.97 and SMD 0.89 (H4 above chance unchanged); 7b: the history null, not the reservoir, gives the H2 effect (4.15 vs 19.5 false alarms per 10k, p = 0.016); 7c: ASPT 322 vs 569 s per run, faster in 8 of 8, p = 0.004 |
 
 To rerun the final test from scratch (the scripts skip finished runs, so an interrupted run resumes with the same command):
