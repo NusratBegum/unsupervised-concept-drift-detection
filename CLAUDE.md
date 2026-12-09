@@ -18,7 +18,7 @@ python examples/quickstart.py             # EADD with the final-test settings on
 python experiment_hypotheses.py           # all thesis runs; resumable; ~25 CPU-hours
 python experiment_aspt_runtime.py         # H3 timing; ~3 h; run with nothing else on the machine
 python analyze_hypotheses.py              # tables, tests, latex/*.tex rows (~1 min)
-python make_hypothesis_figures.py         # Chapter 4 figures
+python make_hypothesis_figures.py         # early INSECTS figures (not in the thesis)
 python experiment_root_cause.py           # one-design-choice-at-a-time ablation (reuses runs.jsonl)
 python experiment_offsets.py              # runs with a different stream start per seed
 
@@ -35,11 +35,12 @@ taskset -c 0-9 python experiment_benchmark.py    # all detectors x INSECTS, synt
 python analyze_validity.py; python analyze_benchmark.py   # per-stream stats, Friedman + Nemenyi CD, Holm-corrected Wilcoxon
 
 # 18-20 Nov 2026 registered tests (plans: experiments/results_confirm/PREREGISTRATION.md); the thesis reports these
-OMP_NUM_THREADS=1 python experiment_final.py --shard 0/1   # final test of H1-H4 (addendum 5), seeds 3000-3009, ~15 CPU-hours
+taskset -c 0-9 env OMP_NUM_THREADS=1 python experiment_final.py --shard 0/1   # final test of H1-H4 (addendum 5), seeds 3000-3009, ~15 CPU-hours
 python analyze_final.py                   # experiments/results_final/results.csv, per_type.csv, per_stream.csv, h2a.csv, h4_per_stream.csv, online_*.csv
 python make_final_figures.py              # thesis Chapter 4 figures; then python make_concept_figures.py (Chapter 2); run them separately
 python experiment_addendum7.py            # addendum 7a/7b; with --timing: 7c, sequential, nothing else running
 python analyze_addendum7.py               # experiments/results_addendum7/
+python lift_per_alarm_unannotated.py      # thesis table tab:e4-acc (accuracy lift per alarm), from results_benchmark/runs.jsonl; prints only
 # baselines_online.py (addenda 6-6b) needs its own Python 3.12 environment: docs/REPRODUCIBILITY.md
 ```
 

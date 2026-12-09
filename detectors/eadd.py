@@ -47,17 +47,9 @@ import numpy as np
 from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 from sklearn.metrics import roc_auc_score
 
-try:
-    import lightgbm as lgb
-    HAS_LIGHTGBM = True
-except ImportError:
-    HAS_LIGHTGBM = False
-
-try:
-    import shap
-    HAS_SHAP = True
-except ImportError:
-    HAS_SHAP = False
+# required: a silent fallback (another classifier, split-count ranking) would change every EADD result
+import lightgbm as lgb
+import shap
 
 from .base import UnsupervisedDriftDetector
 
@@ -417,8 +409,9 @@ class EnhancedAdversarialDriftDetector(UnsupervisedDriftDetector):
             try:
                 clf.fit(X[train_idx], y[train_idx])
                 predictions[test_idx] = clf.predict_proba(X[test_idx])[:, 1]
-            except Exception:
+            except Exception:  # kept as in the thesis runs, but counted so a rerun can see it
                 predictions[test_idx] = 0.5
+                self.cv_failures = getattr(self, "cv_failures", 0) + 1
         try:
             auc = roc_auc_score(y, predictions)
         except ValueError:
@@ -430,20 +423,16 @@ class EnhancedAdversarialDriftDetector(UnsupervisedDriftDetector):
         y = np.concatenate([np.zeros(len(ref_data)), np.ones(len(cur_data))])
         clf = self._create_classifier()
         clf.fit(X, y)
-        if HAS_SHAP:
-            explainer = shap.TreeExplainer(clf)
-            shap_values = explainer.shap_values(X)
-            if isinstance(shap_values, list): shap_values = shap_values[1]
-            mean_abs_shap = np.mean(np.abs(shap_values), axis=0)
-            try:
-                X_sample = X if len(X) < 100 else X[self.rng.choice(len(X), 100, replace=False)]
-                interact_vals = explainer.shap_interaction_values(X_sample)
-                if isinstance(interact_vals, list): interact_vals = interact_vals[1]
-                self.last_interactions = np.mean(np.abs(interact_vals), axis=0)
-            except Exception: self.last_interactions = None
-        else:
-            mean_abs_shap = clf.feature_importances_.astype(float)
-            self.last_interactions = None
+        explainer = shap.TreeExplainer(clf)
+        shap_values = explainer.shap_values(X)
+        if isinstance(shap_values, list): shap_values = shap_values[1]
+        mean_abs_shap = np.mean(np.abs(shap_values), axis=0)
+        try:  # the rng draw stays: it moves the reservoir stream that the stored runs depend on
+            X_sample = X if len(X) < 100 else X[self.rng.choice(len(X), 100, replace=False)]
+            interact_vals = explainer.shap_interaction_values(X_sample)
+            if isinstance(interact_vals, list): interact_vals = interact_vals[1]
+            self.last_interactions = np.mean(np.abs(interact_vals), axis=0)
+        except Exception: self.last_interactions = None
         total = mean_abs_shap.sum() or 1.0
         self.last_shap_vector = mean_abs_shap / total
         importances = {str(self.last_feature_names[i]): float(self.last_shap_vector[i] * 100) 
@@ -465,17 +454,14 @@ class EnhancedAdversarialDriftDetector(UnsupervisedDriftDetector):
 
     def _create_classifier(self):
         model_seed = 42 if self.seed is None else int(self.seed)
-        if HAS_LIGHTGBM:
-            return lgb.LGBMClassifier(
-                n_estimators=50,
-                learning_rate=0.1,
-                num_leaves=31,
-                verbose=-1,
-                random_state=model_seed,
-                n_jobs=1,
-            )
-        from sklearn.ensemble import GradientBoostingClassifier
-        return GradientBoostingClassifier(n_estimators=50, random_state=model_seed)
+        return lgb.LGBMClassifier(
+            n_estimators=50,
+            learning_rate=0.1,
+            num_leaves=31,
+            verbose=-1,
+            random_state=model_seed,
+            n_jobs=1,
+        )
 
     def get_last_report(self) -> Dict:
         return {

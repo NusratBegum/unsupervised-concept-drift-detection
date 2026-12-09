@@ -2,10 +2,7 @@ from .bndm import BayesianNonparametricDetectionMethod
 from .csddm import ClusteredStatisticalTestDriftDetectionMethod
 from .d3 import DiscriminativeDriftDetector2019
 from .eadd import EnhancedAdversarialDriftDetector
-from .edfs import EDFS
 from .ibdd import ImageBasedDriftDetector
-from .nndvi import NNDVI
 from .ocdd import OneClassDriftDetector
 from .spll import SemiParametricLogLikelihood
-from .ucdd import UCDD
 from .udetect import UDetect

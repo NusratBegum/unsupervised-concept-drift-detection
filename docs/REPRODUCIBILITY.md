@@ -30,7 +30,7 @@ All experiment scripts skip jobs already in their output file, so an interrupted
 
 | Test | Commands | Size, time | Output |
 |---|---|---|---|
-| Final test of H1-H4 (addendum 5, thesis main result) | `OMP_NUM_THREADS=1 python experiment_final.py --shard 0/1`; `python analyze_final.py`; `python make_final_figures.py` | 1,340 stream runs + 10,000 single tests, about 15 CPU-hours | `experiments/results_final/` |
+| Final test of H1-H4 (addendum 5, thesis main result) | `taskset -c 0-9 env OMP_NUM_THREADS=1 python experiment_final.py --shard 0/1`; `python analyze_final.py`; `python make_final_figures.py` | 1,340 stream runs + 10,000 single tests, about 15 CPU-hours | `experiments/results_final/` |
 | H3 wall-clock timing (EADD with `experiment_validity.FIXED`, label-shuffle null, INSECTS) | `python experiment_aspt_runtime.py --fixed` (alone on the machine, sequential) | 20 run pairs, several hours | `experiments/results_hypotheses/aspt_runtime_fixed.csv` |
 | Addendum 7a, 7b (TreeSHAP vs univariate rankings; source of the H2 effect) | `python experiment_addendum7.py`; `python analyze_addendum7.py` | 270 runs | `experiments/results_addendum7/runs.jsonl`, `h4_univariate*.csv`, `h2_source*` |
 | Addendum 7c (ASPT wall-clock time with the history null, INSECTS) | `python experiment_addendum7.py --timing` (alone on the machine, sequential); `python analyze_addendum7.py` | 8 run pairs, about 2 h of detector time | `experiments/results_addendum7/timing.csv`, `timing_summary.csv` |
@@ -40,6 +40,7 @@ All experiment scripts skip jobs already in their output file, so an interrupted
 | Robustness R1/R2 (addendum 4) | `python experiment_robust.py`; `python analyze_confirm.py` | | `experiments/results_confirm/robust*.csv` |
 | Validity checks and benchmark (16-17 Nov) | `python experiment_validity.py --part P F`; `python experiment_benchmark.py`; `python analyze_validity.py`; `python analyze_benchmark.py` | 1,584 + 396 benchmark runs | `experiments/results_validity/`, `results_benchmark/` |
 | First thesis runs (INSECTS) | `python experiment_hypotheses.py`; `python analyze_hypotheses.py`; `python make_hypothesis_figures.py` | about 25 CPU-hours | `experiments/results_hypotheses/` |
+| Accuracy lift per alarm, unannotated streams (thesis table tab:e4-acc) | `python lift_per_alarm_unannotated.py` | seconds | printed only; reads `experiments/results_benchmark/runs.jsonl` |
 | ASPT Type I error | `python experiment_aspt_type1.py` | minutes | `experiments/results_aspt_type1/` |
 
 Prefix the long runs with `taskset -c 0-9` on a shared server. Timing runs (`experiment_aspt_runtime.py`) must run with nothing else on the machine: LightGBM is multithreaded and parallel jobs distort wall-clock times.
@@ -48,7 +49,7 @@ Prefix the long runs with `taskset -c 0-9` on a shared server. Timing runs (`exp
 
 ```bash
 mv experiments/results_final experiments/results_final_published
-OMP_NUM_THREADS=1 python experiment_final.py --shard 0/1
+taskset -c 0-9 env OMP_NUM_THREADS=1 python experiment_final.py --shard 0/1
 python analyze_final.py
 diff experiments/results_final/results.csv experiments/results_final_published/results.csv   # expected: no output
 ```

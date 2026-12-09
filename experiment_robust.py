@@ -9,15 +9,13 @@ every detector checks every 50 samples and each seed starts at a random offset.
 """
 import os
 
-import numpy as np
 
 from experiment_confirm import ABRUPT, DETECTORS, OUT_DIR, SEEDS, SLOW
 from experiment_hypotheses import run_job
 from experiment_validity import run
+from synthetic_streams import offset
 
 
-def offset(seed):
-    return int(np.random.default_rng([seed, 21]).integers(0, 50))
 
 
 def detectors():

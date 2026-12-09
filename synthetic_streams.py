@@ -93,6 +93,18 @@ def shuffled_stream(dataset, seed, n=N):
 INJECT_BASES = ["Electricity", "NOAAWeather", "PokerHand", "Powersupply", "RialtoBridgeTimelapse",
                 "InsectsIncrementalBalanced"]
 
+# stream groups of the confirmatory and final tests (one list, shared by every experiment script)
+SLOW = ["SynthGradual", "SynthIncremental"] + [f"Inject{k}_{b}" for b in INJECT_BASES for k in ("Gradual", "Incremental")]
+ABRUPT = ["SynthAbrupt"] + [f"InjectAbrupt_{b}" for b in INJECT_BASES]
+NO_DRIFT = ["SynthStable", "AR0.5", "AR0.9", "ShuffledElectricity", "ShuffledNOAAWeather", "ShuffledPowersupply",
+            "ShuffledPokerHand", "ShuffledRialtoBridgeTimelapse"]
+F_STREAMS = ["AR0.8", "AR0.85", "AR0.9", "AR0.93", "AR0.95", "AR0.97"]
+
+
+def offset(seed):
+    """Start of the stream for a seed (0-49), the same in every final-test script."""
+    return int(np.random.default_rng([seed, 21]).integers(0, 50))
+
 
 def injected_stream(kind, dataset, seed):
     """A shuffled real stream (no drift of its own) with known drifts injected at

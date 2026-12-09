@@ -7,18 +7,16 @@ experiments/results_confirm/PREREGISTRATION.md). Fresh seeds 3000-3009, p-value 
 Every detector checks every 50 samples and each seed starts at a random offset (as R1).
 
   taskset -c 0-9 python experiment_final.py --shard 0/2   # one machine: half the stream runs, then half the p-value tests
-  python experiment_final.py --shard 1/2                  # the other machine
+  taskset -c 0-9 python experiment_final.py --shard 1/2   # the other machine
   python analyze_final.py
 """
 import argparse
 import os
 
-import numpy as np
 
-from experiment_confirm import ABRUPT, NO_DRIFT, SLOW
-from experiment_h2 import F_STREAMS
 from experiment_hypotheses import run_job
 from experiment_validity import FIXED, p_job, run
+from synthetic_streams import ABRUPT, F_STREAMS, NO_DRIFT, SLOW, offset
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "experiments", "results_final")
 SEEDS = range(3000, 3010)
@@ -37,8 +35,6 @@ P_SOURCES = ["iid", "real_elec", "real_poker", "ar0.3", "ar0.5"]
 P_CONFIGS = ["history10", "warm31"]  # steady state; first test after an alarm (descriptive)
 
 
-def offset(seed):
-    return int(np.random.default_rng([seed, 21]).integers(0, 50))
 
 
 def stream_jobs():

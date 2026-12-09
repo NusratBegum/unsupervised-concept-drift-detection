@@ -33,7 +33,10 @@ def per_stream(df):
         row = dict(group=r.group, dataset=r.dataset, variant=r.variant)
         if r.true_drifts:
             m = detection_metrics(r.detections, r.true_drifts, tolerance(r.dataset))
-            row.update(recall=m["recall"], mtd=m["mtd"], fa=m["fa"])
+            # delay: mean over the detected points of this run (NaN if none); averaged over seeds below
+            n, k = len(r.true_drifts), m["n_matched"]
+            delay = np.nan if k == 0 else (m["mtd"] * n - tolerance(r.dataset) * (n - k)) / k
+            row.update(recall=m["recall"], mtd=m["mtd"], fa=m["fa"], delay=delay)
         else:
             row.update(fa_per_10k=len(r.detections) / r.n_samples * 1e4)
         if getattr(r, "n_tests", 0) and r.n_tests > 0:
@@ -68,7 +71,9 @@ def h4(df):
 
 
 def main():
+    from experiment_final import stream_jobs
     df = load("runs")
+    assert len(df) == len(stream_jobs()) == df.key.nunique(), "missing or duplicate runs"
     ps = per_stream(df)
     ps.round(4).to_csv(os.path.join(OUT_DIR, "per_stream.csv"), index=False)
     ps.groupby(["group", "variant"]).mean(numeric_only=True).round(3).to_csv(os.path.join(OUT_DIR, "per_type.csv"))

@@ -14,11 +14,11 @@ import os
 from experiment_confirm import DETECTORS, OUT_DIR
 from experiment_hypotheses import run_job
 from experiment_validity import p_job, run
+from synthetic_streams import F_STREAMS
 
 P_SOURCES = ["iid", "real_elec", "real_poker", "ar0.3", "ar0.5"]
 P_CONFIGS = ["history10", "history10_reset"]
 P_REPS = range(2000, 3000)
-F_STREAMS = ["AR0.8", "AR0.85", "AR0.9", "AR0.93", "AR0.95", "AR0.97"]
 SEEDS = range(2000, 2010)
 
 if __name__ == "__main__":

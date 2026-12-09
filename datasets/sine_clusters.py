@@ -28,7 +28,7 @@ class SineClusters(datasets.base.SyntheticDataset):
         self.seed = seed
         self.rng = None
         self.get_features = None
-        self.drifts = [i * self.drift_frequency for i in range(int(stream_length / drift_frequency))][1:]
+        self.drifts = list(range(drift_frequency, stream_length, drift_frequency))
 
     def get_label(self, features):
         """
@@ -72,7 +72,6 @@ class SineClusters(datasets.base.SyntheticDataset):
         while new_concept == self.get_features:
             new_concept = self.rng.choice([self.concept_one, self.concept_two, self.concept_three], 1)[0]
 
-        print(new_concept)
         self.get_features = new_concept
 
     def concept_one(self, i):

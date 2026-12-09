@@ -13,14 +13,10 @@ import os
 from experiment_hypotheses import run_job
 from experiment_shap import shap_job
 from experiment_validity import FIXED, p_job, run
-from synthetic_streams import INJECT_BASES
+from synthetic_streams import ABRUPT, NO_DRIFT, SLOW  # noqa: F401  (re-exported for the other scripts)
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "experiments", "results_confirm")
 SEEDS = list(range(1000, 1010))
-SLOW = ["SynthGradual", "SynthIncremental"] + [f"Inject{k}_{b}" for b in INJECT_BASES for k in ("Gradual", "Incremental")]
-ABRUPT = ["SynthAbrupt"] + [f"InjectAbrupt_{b}" for b in INJECT_BASES]
-NO_DRIFT = ["SynthStable", "AR0.5", "AR0.9", "ShuffledElectricity", "ShuffledNOAAWeather", "ShuffledPowersupply",
-            "ShuffledPokerHand", "ShuffledRialtoBridgeTimelapse"]
 D3 = lambda det: dict(detector=det, tau=0.7, eadd_kwargs=dict(
     n_reference_samples=500, recent_samples_proportion=0.4, step=50, n_folds=5))
 DETECTORS = {

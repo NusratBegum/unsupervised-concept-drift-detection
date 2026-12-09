@@ -10,6 +10,11 @@ EADD's pinned packages):  ~/eadd/venv312/bin/python baselines_online.py
 Same protocol as the other detectors: the first 500 samples after a start or an alarm are the
 reference, the detector is calibrated on them for the given expected run time (ERT), and after
 an alarm it restarts with the next 500 samples. Output: experiments/results_final/online.jsonl
+
+The thesis runs (online.jsonl) give every detector the raw features. MMD-Online uses one kernel
+bandwidth for all features, so on streams with very different feature scales (Electricity) its
+recall is lower. `baselines_online.py --mmd-scaled` reruns MMD-Online with the features standardised
+by the first reference window and writes online_mmd_scaled.jsonl (a check, not a thesis table).
 """
 import json
 import os
@@ -19,23 +24,13 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import numpy as np
 
-from synthetic_streams import INJECT_BASES, synthetic_stream
+from synthetic_streams import ABRUPT, F_STREAMS, NO_DRIFT, SLOW, offset, synthetic_stream
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "experiments", "results_final", "online.jsonl")
 SEEDS = range(3000, 3003)  # addendum 6a: compute limit
 N_REF, ERT, WINDOW, BOOT = 500, 2_500, 50, 25_000  # bootstraps at least 10 x ERT (Alibi Detect guidance)
-# the streams of experiment_confirm and experiment_h2 (not imported: they need EADD's environment)
-SLOW = ["SynthGradual", "SynthIncremental"] + [f"Inject{k}_{b}" for b in INJECT_BASES for k in ("Gradual", "Incremental")]
-ABRUPT = ["SynthAbrupt"] + [f"InjectAbrupt_{b}" for b in INJECT_BASES]
-NO_DRIFT = ["SynthStable", "AR0.5", "AR0.9", "ShuffledElectricity", "ShuffledNOAAWeather", "ShuffledPowersupply",
-            "ShuffledPokerHand", "ShuffledRialtoBridgeTimelapse"]
-F_STREAMS = ["AR0.8", "AR0.85", "AR0.9", "AR0.93", "AR0.95", "AR0.97"]
 CVM_BOOT = 100_000
 GROUPS = (("slow", SLOW), ("abrupt", ABRUPT), ("no drift", NO_DRIFT), ("autocorrelated", F_STREAMS))
-
-
-def offset(seed):
-    return int(np.random.default_rng([seed, 21]).integers(0, 50))
 
 
 def make(name, x_ref, seed):
@@ -62,8 +57,11 @@ def run(job):
     torch.set_num_threads(1)
     stream = synthetic_stream(job["dataset"], job["seed"])
     X = stream.X.astype(np.float32)
-    # standardise with the first reference, as the kernels assume comparable scales
-    start, det, ref, detections, t0 = job["offset"], None, [], [], time.perf_counter()
+    start = job["offset"]
+    if job.get("scaled"):  # standardise with the first reference window; the thesis runs use raw features
+        r = X[start:start + N_REF]
+        X = (X - r.mean(0)) / (r.std(0) + 1e-12)
+    det, ref, detections, t0 = None, [], [], time.perf_counter()
     for i in range(start, len(X)):
         if det is None:
             ref.append(X[i])
@@ -85,7 +83,12 @@ def jobs():
 
 
 if __name__ == "__main__":
-    todo = jobs()
+    if "--mmd-scaled" in sys.argv:
+        sys.argv.remove("--mmd-scaled")
+        OUT = OUT.replace("online.jsonl", "online_mmd_scaled.jsonl")
+        todo = [dict(j, scaled=True) for j in jobs() if j["variant"] == "MMD-Online"]
+    else:
+        todo = jobs()
     if os.path.exists(OUT):
         done = {json.loads(l)["key"] for l in open(OUT) if l.strip()}
         todo = [j for j in todo if job_key(j) not in done]

@@ -50,7 +50,7 @@ To rerun the final test from scratch (the scripts skip finished runs, so an inte
 uv venv --python 3.13 && source .venv/bin/activate && uv pip install -r requirements-lock.txt
 # datasets: see "Datasets" below; synthetic and AR streams need no files
 mv experiments/results_final experiments/results_final_published                          # keep the published results
-OMP_NUM_THREADS=1 python experiment_final.py --shard 0/1    # 1,340 stream runs + 10,000 single tests, about 15 CPU-hours
+taskset -c 0-9 env OMP_NUM_THREADS=1 python experiment_final.py --shard 0/1    # 1,340 stream runs + 10,000 single tests, about 15 CPU-hours
 python analyze_final.py                                      # writes experiments/results_final/results.csv
 diff experiments/results_final/results.csv experiments/results_final_published/results.csv
 ```
@@ -103,13 +103,14 @@ for i, (x, _) in enumerate(stream):     # x: {"feature name": value, ...}; label
 | Validity checks and benchmark (16-17 Nov) | `experiment_validity.py`, `analyze_validity.py`, `experiment_benchmark.py`, `analyze_benchmark.py`, `experiment_shap.py` |
 | Confirmatory and final tests (17-18 Nov) | `experiment_confirm.py`, `experiment_h2.py`, `experiment_robust.py`, `analyze_confirm.py`, `experiment_final.py`, `analyze_final.py`; development checks (not registered tests): `dev_match.py`, `dev_warm.py` |
 | Secondary checks of addendum 7 (19-20 Nov) | `experiment_addendum7.py`, `analyze_addendum7.py` |
+| Accuracy lift per alarm (thesis table tab:e4-acc) | `lift_per_alarm_unannotated.py` (reads `experiments/results_benchmark/runs.jsonl`, prints the table) |
 | Newer detectors (19 Nov) | `baselines_online.py` (Alibi Detect MMD-, LSDD- and CVM-Online; own environment) |
-| Figures | `make_final_figures.py`, `make_concept_figures.py` (thesis Chapters 2 and 4, MU-IEEE-Paper print style), `make_hypothesis_figures.py`, `make_comparison_figures.py`, `trace_example.py` (illustration only) |
+| Figures | `make_final_figures.py`, `make_concept_figures.py` (thesis Chapters 2 and 4, MU-IEEE-Paper print style), `make_hypothesis_figures.py` (early INSECTS figures, not in the thesis), `make_comparison_figures.py` |
 | Checks | `check_reproduced.py` (first thesis runs reproduce with the current code), `test/` (unit tests) |
 | Examples and docs | `examples/quickstart.py`, `docs/ARCHITECTURE.md`, `docs/REPRODUCIBILITY.md` |
 | Results | `experiments/results_*/` (raw runs as JSON lines, tables, figures) |
 | Provenance | `legacy/` (JCSSE paper scripts and October drafts, see `legacy/README.md`); `main.py`, `runner.py`, `config.py`, `eval.py`, `eval/`, `optimization/`, `metrics/`, `results/` (upstream benchmark harness) |
-| Dataset setup | `add_headers.py`, `convert_datasets.py` |
+| Dataset setup | `add_headers.py` |
 
 ## Detectors
 
@@ -123,12 +124,9 @@ for i, (x, _) in enumerate(stream):     # x: {"feature name": value, ...}; label
 | **BNDM** | Bayesian non-parametric Polya tree test | Xuan et al., 2020 |
 | **CSDDM** | PCA + K-Means + statistical tests | Wan and Wang, 2021 |
 | **IBDD** | Image-based comparison | Souza et al., 2021 |
-| **NN-DVI** | Nearest neighbor density | Liu et al., 2018 |
 | **OCDD** | One-class SVM | Gozuacik and Can, 2020 |
 | **SPLL** | Semi-parametric log-likelihood | Kuncheva, 2013 |
-| **UCDD** | Clustering + pseudo-labels | Shang et al., 2020 |
 | **UDetect** | Shewhart control charts | Bashir et al., 2017 |
-| **EDFS** | Ensemble feature subspaces | Korycki and Krawczyk, 2019 |
 
 ## Datasets
 
@@ -154,7 +152,6 @@ Setup: download from the USP DS Repository, copy to `datasets/files/` (git-ignor
 
 File names the loaders expect: `INSECTS <type>_<balanced|imbalanced>.csv` becomes `INSECTS-<type>_<balanced|imbalanced>_norm.csv`; `Electricity.csv` becomes `elec.csv`, `Outdoor.csv` becomes `outdoor.csv`, `Ozone.csv` becomes `ozone.csv`, `PokerHand.csv` becomes `poker-lsn.csv`, `Powersupply.csv` becomes `powersupply.csv`, `Rialto.csv` becomes `rialto.csv`, `Luxembourg.csv` becomes `luxembourg.csv`; `NOAA.csv` keeps its name. `Luxembourg.csv` ships with its own header: delete its first two lines (`sed -i '' '1,2d' luxembourg.csv`) before `add_headers.py`. The thesis results used these 1,900 rows, so the first data row is left out to reproduce them.
 
-Airlines, Chess, IntrusionDetection, Keystroke and SensorStream are not used in the thesis; their dataset tests in `test/datasets/` fail unless `airlines.csv`, `chess.csv`, `kddcup99.csv`, `keystroke.csv` and `sensorstream.csv` are supplied.
 
 ## Testing
 
@@ -181,7 +178,7 @@ Compared with the last upstream commit (`bc66d2c`; full list: `git diff --name-s
 | `datasets/luxembourg.py` | `n_samples` 1,901 to 1,900 (see Datasets) |
 | `datasets/waveform_drift2.py` | `h_functions` built from a NumPy array, because river now stores `_H_FUNCTION` as a list |
 | `test/datasets/test_chess.py` | Expects 8 features; sample count taken from the loader |
-| `test/detectors/test_bndm.py`, `test_edfs.py` | Test of the vectorised BNDM; EDFS feature values as floats (current SciPy rejects sets) |
+| `test/detectors/test_bndm.py` | Test of the vectorised BNDM |
 
 ## Citation
 

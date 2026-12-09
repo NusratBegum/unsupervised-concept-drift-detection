@@ -4,7 +4,6 @@
 """Vector figures of the final registered test for Chapter 4 (experiments/results_final/figures/*.pdf).
   python make_final_figures.py
 Style: the MU-IEEE-Paper design system (5.8 in wide, Arial 8-9 pt, 1 pt strokes, colour + marker/hatch per series)."""
-import json
 import os
 
 import matplotlib
@@ -15,8 +14,6 @@ import numpy as np
 import pandas as pd
 from matplotlib.ticker import StrMethodFormatter
 
-from analyze_benchmark import tolerance
-from analyze_hypotheses import detection_metrics
 
 D = os.path.join("experiments", "results_final")
 OUT = os.path.join(D, "figures")
@@ -64,15 +61,8 @@ def pattern(ds):
 
 def per_pattern():
     ps = pd.read_csv(os.path.join(D, "per_stream.csv"))
-    ps = ps[ps.group.isin(["slow", "abrupt"])].assign(pattern=lambda d: d.dataset.map(pattern))
-    runs = pd.DataFrame([json.loads(l) for f in ("runs.0.jsonl", "runs.1.jsonl") for l in open(os.path.join(D, f))])
-    rows = []
-    for r in runs[runs.true_drifts.str.len() > 0].itertuples():
-        m = detection_metrics(r.detections, r.true_drifts, tolerance(r.dataset))
-        d = np.nan if m["n_matched"] == 0 else (m["mtd"] * len(r.true_drifts) - tolerance(r.dataset) * (len(r.true_drifts) - m["n_matched"])) / m["n_matched"]
-        rows.append(dict(dataset=r.dataset, variant=r.variant, delay=d))
-    dl = pd.DataFrame(rows).groupby(["dataset", "variant"]).delay.mean().reset_index()
-    return ps.merge(dl, on=["dataset", "variant"], how="left")
+    # delay comes from analyze_final.per_stream: per run, then mean over seeds
+    return ps[ps.group.isin(["slow", "abrupt"])].assign(pattern=lambda d: d.dataset.map(pattern))
 
 
 def strips(ax, df, metric, variants, pats, xlabel):

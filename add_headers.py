@@ -38,14 +38,8 @@ DATASETS = {
     # Poker Hand: 10 attributes (s1,r1,...,s5,r5, matching poker_hand.py) + class
     "poker-lsn.csv": {"attrs": ["s1", "r1", "s2", "r2", "s3", "r3", "s4", "r4", "s5", "r5"], "target": "class"},
     
-    # Sensor Stream: many attributes
-    "sensorstream.csv": {"attrs": ["rcdminutes"] + [f"att{i}" for i in range(1, 55)], "target": "class"},
-    
     # Electricity: 8 attributes + class (uses .arff format in original, but we have CSV)
     "elec.csv": {"attrs": ["date", "day", "period", "nswprice", "nswdemand", "vicprice", "vicdemand", "transfer"], "target": "class"},
-    
-    # Forest Covertype: 54 attributes + class
-    "covtype.csv": {"attrs": [f"att{i}" for i in range(1, 55)], "target": "class"},
 }
 
 

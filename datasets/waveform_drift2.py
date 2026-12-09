@@ -30,7 +30,7 @@ class WaveformDrift2(Waveform):
         self.drift_frequency = drift_frequency
         self.stream_length = stream_length
         self.rng = None
-        self.drifts = [i * self.drift_frequency for i in range(int(stream_length / drift_frequency))][1:]
+        self.drifts = list(range(drift_frequency, stream_length, drift_frequency))
 
     def drift(self):
         """
