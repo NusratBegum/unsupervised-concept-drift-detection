@@ -6,15 +6,14 @@ Enhanced Adversarial Drift Detection (EADD)
 ============================================
 A framework that extends the classifier two-sample test (C2ST)
 [Lopez-Paz & Oquab, 2017] with feature attribution and adaptive testing.
-Items 3 and 5 (interaction values, DSI) were used in the JCSSE 2026 paper;
-the final thesis reports the TreeSHAP ranking but not the DSI.
+The JCSSE 2026 paper also used SHAP interaction values (removed in December 2026,
+see the git history) and item 5 (DSI); the final thesis reports neither.
 
   1. LightGBM [Ke et al., 2017] as the discriminative classifier for
      the C2ST, replacing logistic regression with a non-linear model.
   2. Adaptive Sequential Permutation Testing (ASPT) [Gandy, 2009] for
      efficient p-value estimation with early stopping.
-  3. SHAP interaction values [Lundberg et al., 2020] for correlated
-     drift diagnosis via feature-level and pairwise attribution.
+  3. TreeSHAP [Lundberg et al., 2020] to rank the features behind an alarm.
   4. Prediction Entropy ($H_{\text{pred}}$) based on Shannon entropy
      [Shannon, 1948] of classifier predictions for early warning.
   5. Drift Severity Index (DSI) combining AUC with normalised SHAP
@@ -204,7 +203,6 @@ class EnhancedAdversarialDriftDetector(UnsupervisedDriftDetector):
         self.last_hpred = None
         self.last_dsi = None
         self.last_shap_importances = None
-        self.last_interactions = None
         self.last_prescription = None
         self.last_feature_names = None
         self.last_aspt_permutations = None
@@ -427,12 +425,8 @@ class EnhancedAdversarialDriftDetector(UnsupervisedDriftDetector):
         shap_values = explainer.shap_values(X)
         if isinstance(shap_values, list): shap_values = shap_values[1]
         mean_abs_shap = np.mean(np.abs(shap_values), axis=0)
-        try:  # the rng draw stays: it moves the reservoir stream that the stored runs depend on
-            X_sample = X if len(X) < 100 else X[self.rng.choice(len(X), 100, replace=False)]
-            interact_vals = explainer.shap_interaction_values(X_sample)
-            if isinstance(interact_vals, list): interact_vals = interact_vals[1]
-            self.last_interactions = np.mean(np.abs(interact_vals), axis=0)
-        except Exception: self.last_interactions = None
+        if len(X) >= 100:  # result unused, but the draw moves the reservoir stream that the stored runs depend on
+            self.rng.choice(len(X), 100, replace=False)
         total = mean_abs_shap.sum() or 1.0
         self.last_shap_vector = mean_abs_shap / total
         importances = {str(self.last_feature_names[i]): float(self.last_shap_vector[i] * 100) 
@@ -473,7 +467,6 @@ class EnhancedAdversarialDriftDetector(UnsupervisedDriftDetector):
             "aspt_permutations_used": self.last_aspt_permutations,
             "aspt_permutations_budget": self.n_permutations,
             "feature_importances": self.last_shap_importances,
-            "interactions": self.last_interactions,
             "prescription": self.last_prescription,
             "samples_seen": self.samples_seen,
         }

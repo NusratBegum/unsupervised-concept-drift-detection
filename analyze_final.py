@@ -133,6 +133,8 @@ def online():
     seeds = range(3000, 3003)  # addendum 6a
     on = on[on.seed.isin(seeds)]
     n_runs = on.groupby("variant").size()
+    for v, k in n_runs[n_runs != 35 * len(seeds)].items():
+        print(f"left out, incomplete: {v} has {k} of {35 * len(seeds)} runs")
     on = on[on.variant.isin(n_runs[n_runs == 35 * len(seeds)].index)]  # complete detectors only (addendum 6b)
     base = load("runs")
     ps = per_stream(pd.concat([base[base.seed.isin(seeds)], on], ignore_index=True))

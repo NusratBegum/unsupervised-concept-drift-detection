@@ -2,6 +2,11 @@
 
 Main milestones, from the git history. Dates are commit dates; each registered plan was committed before its runs.
 
+## 2026-12-22: Code audit fixes
+- No result changed: `analyze_final.py` regenerates every table in `experiments/results_final`, and CI now checks this.
+- `check_reproduced.py` runs on macOS (main guard). `injected_stream` has a test. `cv_failures` is saved with each stream run that has any (not in the single-check p-value runs). `analyze_final.py` names any online detector it leaves out as incomplete.
+- EADD no longer computes SHAP interaction values, which no thesis script read. The JCSSE 2026 paper used them; the code is in the git history (694d3f1).
+
 ## 2026-11-28: Naming and README
 - The EADD class is now `EnhancedAdversarialDriftDetector`, matching the thesis title; it was `ExplainableAdversarialDriftDetector`, an early working name. Only the name changed: every script, test and the legacy JCSSE scripts use the new name, and no run or result changed.
 - README: links to the `eadd` package and the live demo, the EADD pipeline and the recall and MTD figure, a Credits section, and "gradual or incremental drift" instead of "slow drift", as in the thesis.

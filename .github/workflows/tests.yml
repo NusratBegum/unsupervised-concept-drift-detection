@@ -21,3 +21,7 @@ jobs:
         run: .venv/bin/python -m pytest -q test --ignore=test/datasets
       - name: Quick-start example (synthetic stream, no data files)
         run: .venv/bin/python examples/quickstart.py
+      - name: Thesis result tables regenerate unchanged
+        run: |
+          .venv/bin/python analyze_final.py
+          git diff --exit-code experiments/results_final

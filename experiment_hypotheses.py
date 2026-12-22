@@ -149,7 +149,7 @@ def run_job(job):
         result.update(acc_base=correct_base / n_pred, acc_assisted=correct_assisted / n_pred)
     if job.get("record_shap"):  # TreeSHAP feature ranking at each detection (H4)
         result.update(rankings=rankings, shifted=getattr(stream, "shifted", None), n_features=len(x))
-    for attr in ("n_tests", "n_early_stops", "n_rejections", "n_permutations_used"):
+    for attr in ("n_tests", "n_early_stops", "n_rejections", "n_permutations_used", "cv_failures"):
         if hasattr(detector, attr):
             result[attr] = getattr(detector, attr)
     return result
